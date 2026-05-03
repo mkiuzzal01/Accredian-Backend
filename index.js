@@ -32,6 +32,23 @@ const pool = mysql.createPool({
   }
 })();
 
+// POST refer info to database
+app.post("/refer_info", async (req, res) => {
+  const { name, email, refereeName, refereeEmail } = req.body;
+
+  try {
+    const [result] = await pool.query(
+      "INSERT INTO refer_info (Name, Email, refereeName, refereeEmail) VALUES (?, ?, ?, ?)",
+      [name, email, refereeName, refereeEmail]
+    );
+
+    res.status(201).json({ message: "Data inserted successfully", id: result.insertId });
+  } catch (err) {
+    console.error("Error executing query:", err.message);
+    res.status(500).json({ error: "Database query failed" });
+  }
+});
+
 app.get("/", (req, res) => {
   res.send("Learn and Earn Server is running");
 });
