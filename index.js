@@ -49,6 +49,17 @@ app.post("/refer_info", async (req, res) => {
   }
 });
 
+// GET refer info from database
+app.get("/refer-info", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT * FROM refer_info");
+    res.json(rows);
+  } catch (err) {
+    console.error("Error executing query:", err.message);
+    res.status(500).json({ error: "Database query failed" });
+  }
+});
+
 app.get("/", (req, res) => {
   res.send("Learn and Earn Server is running");
 });
