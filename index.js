@@ -1,38 +1,16 @@
 const express = require("express");
 const cors = require("cors");
-const mysql = require("mysql2/promise");
 require("dotenv").config();
+const { pool, testDatabaseConnection } = require("./src/config/db");
 
 const app = express();
 const port = process.env.PORT || 5000;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// MySQL connection pool setup
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || "localhost",
-  user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD || "",
-  database: process.env.DB_NAME || "refer_info_db",
-  port: process.env.DB_PORT || 3306,
-  waitForConnections: true,
-  connectionLimit: 10,
-});
+testDatabaseConnection(pool);
 
-// Test the database connection
-(async () => {
-  try {
-    const connection = await pool.getConnection();
-    console.log("Connected to the MySQL database.");
-    connection.release();
-  } catch (err) {
-    console.error("Error connecting to the database:", err.message);
-  }
-})();
-
-// POST refer info to database
 app.post("/refer_info", async (req, res) => {
   const { name, email, refereeName, refereeEmail } = req.body;
 
@@ -49,7 +27,6 @@ app.post("/refer_info", async (req, res) => {
   }
 });
 
-// GET refer info from database
 app.get("/refer-info", async (req, res) => {
   try {
     const [rows] = await pool.query("SELECT * FROM refer_info");
