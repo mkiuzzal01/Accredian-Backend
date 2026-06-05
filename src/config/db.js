@@ -1,17 +1,19 @@
 const mysql = require("mysql2/promise");
+const { loadEnv } = require("./env");
 
 /**
- * Create a MySQL connection pool using environment configuration.
+ * Create a MySQL connection pool using normalized database settings.
+ * @param {ReturnType<typeof loadEnv>["db"]} [dbConfig]
  */
-function createDbPool() {
+function createDbPool(dbConfig = loadEnv().db) {
   return mysql.createPool({
-    host: process.env.DB_HOST || "localhost",
-    user: process.env.DB_USER || "root",
-    password: process.env.DB_PASSWORD || "",
-    database: process.env.DB_NAME || "refer_info_db",
-    port: Number(process.env.DB_PORT) || 3306,
+    host: dbConfig.host,
+    user: dbConfig.user,
+    password: dbConfig.password,
+    database: dbConfig.database,
+    port: dbConfig.port,
     waitForConnections: true,
-    connectionLimit: 10,
+    connectionLimit: dbConfig.connectionLimit || 10,
     queueLimit: 0,
   });
 }
