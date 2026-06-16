@@ -1,0 +1,95 @@
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const REFERRAL_FIELDS = [
+  { key: "name", type: "name", maxLength: 120 },
+  { key: "email", type: "email", maxLength: 255 },
+  { key: "refereeName", type: "name", maxLength: 120 },
+  { key: "refereeEmail", type: "email", maxLength: 255 },
+];
+
+/**
+ * Trim whitespace from string inputs.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function normalizeText(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * Validate standard email syntax.
+ * @param {string} email
+ * @returns {boolean}
+ */
+function isValidEmail(email) {
+  return EMAIL_REGEX.test(email);
+}
+
+/**
+ * Parse a positive integer identifier from route params.
+ * @param {unknown} rawId
+ * @returns {number | null}
+ */
+function parsePositiveId(rawId) {
+  if (rawId === undefined || rawId === null) {
+    return null;
+  }
+  const str = String(rawId).trim();
+  if (!/^\d+$/.test(str)) {
+    return null;
+  }
+  const parsed = Number.parseInt(str, 10);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Validate and normalize referral request fields.
+ * @param {Record<string, unknown>} payload
+ * @returns {{ data: Record<string, string>, errors: string[] }}
+ */
+function validateReferralFields(payload) {
+  const source = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
+  const data = {};
+  const errors = [];
+
+  for (const field of REFERRAL_FIELDS) {
+    const raw = source[field.key];
+    if (raw === undefined) {
+      errors.push(`${field.key} is required`);
+      continue;
+    }
+    if (typeof raw !== "string") {
+      errors.push(`${field.key} must be a string`);
+      continue;
+    }
+
+    const normalized = normalizeText(raw);
+    if (!normalized) {
+      errors.push(`${field.key} cannot be empty`);
+      continue;
+    }
+    if (normalized.length > field.maxLength) {
+      errors.push(`${field.key} must be at most ${field.maxLength} characters`);
+      continue;
+    }
+    if (field.type === "email" && !isValidEmail(normalized)) {
+      errors.push(`${field.key} must be a valid email address`);
+      continue;
+    }
+
+    data[field.key] = normalized;
+  }
+
+  if (data.email && data.refereeEmail && data.email.toLowerCase() === data.refereeEmail.toLowerCase()) {
+    errors.push("Referrer email and referee email cannot be the same");
+  }
+
+  return { data, errors };
+}
+
+module.exports = {
+  normalizeText,
+  isValidEmail,
+  parsePositiveId,
+  validateReferralFields,
+};
