@@ -14,6 +14,11 @@ function createReferralController(referralRepo) {
           throw new ApiError(400, "Validation failed", errors);
         }
 
+        const existing = await referralRepo.findDuplicate(data.email, data.refereeEmail);
+        if (existing) {
+          throw new ApiError(409, "This referee has already been referred by this email");
+        }
+
         const id = await referralRepo.create(data);
         res.status(201).json({ message: "Data inserted successfully", id });
       } catch (err) {
