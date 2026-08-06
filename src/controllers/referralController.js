@@ -1,5 +1,5 @@
 const ApiError = require("../utils/ApiError");
-const { validateReferralFields } = require("../utils/validators");
+const { parsePositiveId, validateReferralFields } = require("../utils/validators");
 
 /**
  * Create HTTP request handlers for referral resources.
@@ -30,6 +30,24 @@ function createReferralController(referralRepo) {
       try {
         const rows = await referralRepo.findAll();
         res.json(rows);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async getReferralById(req, res, next) {
+      try {
+        const id = parsePositiveId(req.params.id);
+        if (!id) {
+          throw new ApiError(400, "Invalid referral ID");
+        }
+
+        const referral = await referralRepo.findById(id);
+        if (!referral) {
+          throw new ApiError(404, "Referral not found");
+        }
+
+        res.json(referral);
       } catch (err) {
         next(err);
       }

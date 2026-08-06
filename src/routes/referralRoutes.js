@@ -9,6 +9,7 @@ function createReferralRouter({ controller }) {
 
   router.post("/", controller.createReferral);
   router.get("/", controller.listReferrals);
+  router.get("/:id", controller.getReferralById);
 
   return router;
 }
