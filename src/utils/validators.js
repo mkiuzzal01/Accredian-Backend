@@ -87,9 +87,50 @@ function validateReferralFields(payload) {
   return { data, errors };
 }
 
+/**
+ * Parse pagination and search parameters when explicitly supplied in query string.
+ * @param {Record<string, unknown>} [query]
+ */
+function parseListQuery(query = {}) {
+  const hasPagination = query.page !== undefined || query.limit !== undefined;
+  const search = typeof query.search === "string" ? query.search.trim() : "";
+
+  if (!hasPagination && !search) {
+    return { paginated: false, search: "", page: 1, limit: null, offset: 0, error: null };
+  }
+
+  let page = 1;
+  if (query.page !== undefined) {
+    const parsedPage = parsePositiveId(query.page);
+    if (!parsedPage) {
+      return { paginated: true, error: "page must be a positive integer" };
+    }
+    page = parsedPage;
+  }
+
+  let limit = 20;
+  if (query.limit !== undefined) {
+    const parsedLimit = parsePositiveId(query.limit);
+    if (!parsedLimit || parsedLimit > 100) {
+      return { paginated: true, error: "limit must be an integer between 1 and 100" };
+    }
+    limit = parsedLimit;
+  }
+
+  return {
+    paginated: true,
+    search,
+    page,
+    limit,
+    offset: (page - 1) * limit,
+    error: null,
+  };
+}
+
 module.exports = {
   normalizeText,
   isValidEmail,
   parsePositiveId,
   validateReferralFields,
+  parseListQuery,
 };

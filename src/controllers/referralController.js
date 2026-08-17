@@ -1,5 +1,5 @@
 const ApiError = require("../utils/ApiError");
-const { parsePositiveId, validateReferralFields } = require("../utils/validators");
+const { parsePositiveId, parseListQuery, validateReferralFields } = require("../utils/validators");
 
 /**
  * Create HTTP request handlers for referral resources.
@@ -28,8 +28,36 @@ function createReferralController(referralRepo) {
 
     async listReferrals(req, res, next) {
       try {
-        const rows = await referralRepo.findAll();
-        res.json(rows);
+        const parsed = parseListQuery(req.query);
+        if (parsed.error) {
+          throw new ApiError(400, parsed.error);
+        }
+
+        // Preserve plain array response for legacy callers without query parameters
+        if (!parsed.paginated) {
+          const rows = await referralRepo.findAll();
+          return res.json(rows);
+        }
+
+        const [rows, total] = await Promise.all([
+          referralRepo.findAll({
+            search: parsed.search,
+            limit: parsed.limit,
+            offset: parsed.offset,
+          }),
+          referralRepo.count({ search: parsed.search }),
+        ]);
+
+        const totalPages = total === 0 ? 0 : Math.ceil(total / parsed.limit);
+        return res.json({
+          data: rows,
+          pagination: {
+            page: parsed.page,
+            limit: parsed.limit,
+            total,
+            totalPages,
+          },
+        });
       } catch (err) {
         next(err);
       }

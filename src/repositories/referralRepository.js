@@ -1,4 +1,19 @@
 /**
+ * Build SQL WHERE clause and parameters for referral search filtering.
+ * @param {string} [search]
+ */
+function buildSearchFilter(search) {
+  if (!search) {
+    return { whereSql: "", params: [] };
+  }
+  const likeTerm = `%${search}%`;
+  return {
+    whereSql: "WHERE Name LIKE ? OR Email LIKE ? OR refereeName LIKE ? OR refereeEmail LIKE ?",
+    params: [likeTerm, likeTerm, likeTerm, likeTerm],
+  };
+}
+
+/**
  * Create a referral repository bound to a MySQL connection pool.
  * @param {import("mysql2/promise").Pool} pool
  */
@@ -12,9 +27,26 @@ function createReferralRepository(pool) {
       return result.insertId;
     },
 
-    async findAll() {
-      const [rows] = await pool.query("SELECT * FROM refer_info");
+    async findAll({ search = "", limit = null, offset = 0 } = {}) {
+      const { whereSql, params } = buildSearchFilter(search);
+      if (limit !== null) {
+        const [rows] = await pool.query(
+          `SELECT * FROM refer_info ${whereSql} ORDER BY id DESC LIMIT ? OFFSET ?`.trim(),
+          [...params, limit, offset]
+        );
+        return rows;
+      }
+      const [rows] = await pool.query(`SELECT * FROM refer_info ${whereSql}`.trim(), params);
       return rows;
+    },
+
+    async count({ search = "" } = {}) {
+      const { whereSql, params } = buildSearchFilter(search);
+      const [rows] = await pool.query(
+        `SELECT COUNT(*) AS total FROM refer_info ${whereSql}`.trim(),
+        params
+      );
+      return Number(rows[0]?.total || 0);
     },
 
     async findById(id) {
