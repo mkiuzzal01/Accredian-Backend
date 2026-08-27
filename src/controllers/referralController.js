@@ -63,6 +63,15 @@ function createReferralController(referralRepo) {
       }
     },
 
+    async getReferralStats(req, res, next) {
+      try {
+        const stats = await referralRepo.getStats();
+        res.json(stats);
+      } catch (err) {
+        next(err);
+      }
+    },
+
     async getReferralById(req, res, next) {
       try {
         const id = parsePositiveId(req.params.id);

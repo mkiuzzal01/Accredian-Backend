@@ -61,6 +61,18 @@ function createReferralRepository(pool) {
       );
       return rows[0] || null;
     },
+
+    async getStats() {
+      const [rows] = await pool.query(
+        "SELECT COUNT(*) AS totalReferrals, COUNT(DISTINCT LOWER(Email)) AS uniqueReferrers, COUNT(DISTINCT LOWER(refereeEmail)) AS uniqueReferees FROM refer_info"
+      );
+      const row = rows[0] || {};
+      return {
+        totalReferrals: Number(row.totalReferrals || 0),
+        uniqueReferrers: Number(row.uniqueReferrers || 0),
+        uniqueReferees: Number(row.uniqueReferees || 0),
+      };
+    },
   };
 }
 
