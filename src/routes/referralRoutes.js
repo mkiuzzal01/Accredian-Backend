@@ -11,6 +11,8 @@ function createReferralRouter({ controller }) {
   router.get("/", controller.listReferrals);
   router.get("/stats", controller.getReferralStats);
   router.get("/:id", controller.getReferralById);
+  router.patch("/:id", controller.updateReferral);
+  router.delete("/:id", controller.deleteReferral);
 
   return router;
 }

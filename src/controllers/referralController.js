@@ -89,6 +89,60 @@ function createReferralController(referralRepo) {
         next(err);
       }
     },
+
+    async updateReferral(req, res, next) {
+      try {
+        const id = parsePositiveId(req.params.id);
+        if (!id) {
+          throw new ApiError(400, "Invalid referral ID");
+        }
+
+        const existing = await referralRepo.findById(id);
+        if (!existing) {
+          throw new ApiError(404, "Referral not found");
+        }
+
+        const { data, errors } = validateReferralFields(req.body, { partial: true });
+        if (errors.length > 0) {
+          throw new ApiError(400, "Validation failed", errors);
+        }
+
+        const nextEmail = (data.email || existing.Email).toLowerCase();
+        const nextRefereeEmail = (data.refereeEmail || existing.refereeEmail).toLowerCase();
+        if (nextEmail === nextRefereeEmail) {
+          throw new ApiError(400, "Referrer email and referee email cannot be the same");
+        }
+
+        const duplicate = await referralRepo.findDuplicate(nextEmail, nextRefereeEmail, id);
+        if (duplicate) {
+          throw new ApiError(409, "This referee has already been referred by this email");
+        }
+
+        await referralRepo.updateById(id, data);
+        const updated = await referralRepo.findById(id);
+        res.json({ message: "Referral updated successfully", data: updated });
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async deleteReferral(req, res, next) {
+      try {
+        const id = parsePositiveId(req.params.id);
+        if (!id) {
+          throw new ApiError(400, "Invalid referral ID");
+        }
+
+        const affectedRows = await referralRepo.deleteById(id);
+        if (!affectedRows) {
+          throw new ApiError(404, "Referral not found");
+        }
+
+        res.json({ message: "Referral deleted successfully", id });
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }
 

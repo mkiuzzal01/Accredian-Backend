@@ -1,3 +1,10 @@
+const FIELD_TO_COLUMN = {
+  name: "Name",
+  email: "Email",
+  refereeName: "refereeName",
+  refereeEmail: "refereeEmail",
+};
+
 /**
  * Build SQL WHERE clause and parameters for referral search filtering.
  * @param {string} [search]
@@ -54,12 +61,44 @@ function createReferralRepository(pool) {
       return rows[0] || null;
     },
 
-    async findDuplicate(email, refereeEmail) {
-      const [rows] = await pool.query(
-        "SELECT id FROM refer_info WHERE LOWER(Email) = ? AND LOWER(refereeEmail) = ? LIMIT 1",
-        [email.toLowerCase(), refereeEmail.toLowerCase()]
-      );
+    async findDuplicate(email, refereeEmail, excludeId = null) {
+      const sql = excludeId
+        ? "SELECT id FROM refer_info WHERE LOWER(Email) = ? AND LOWER(refereeEmail) = ? AND id != ? LIMIT 1"
+        : "SELECT id FROM refer_info WHERE LOWER(Email) = ? AND LOWER(refereeEmail) = ? LIMIT 1";
+      const params = excludeId
+        ? [email.toLowerCase(), refereeEmail.toLowerCase(), excludeId]
+        : [email.toLowerCase(), refereeEmail.toLowerCase()];
+      const [rows] = await pool.query(sql, params);
       return rows[0] || null;
+    },
+
+    async updateById(id, fields) {
+      const setClauses = [];
+      const values = [];
+
+      for (const [key, value] of Object.entries(fields)) {
+        const column = FIELD_TO_COLUMN[key];
+        if (column && value !== undefined) {
+          setClauses.push(`${column} = ?`);
+          values.push(value);
+        }
+      }
+
+      if (setClauses.length === 0) {
+        return 0;
+      }
+
+      values.push(id);
+      const [result] = await pool.query(
+        `UPDATE refer_info SET ${setClauses.join(", ")} WHERE id = ?`,
+        values
+      );
+      return result.affectedRows;
+    },
+
+    async deleteById(id) {
+      const [result] = await pool.query("DELETE FROM refer_info WHERE id = ?", [id]);
+      return result.affectedRows;
     },
 
     async getStats() {

@@ -43,21 +43,26 @@ function parsePositiveId(rawId) {
 }
 
 /**
- * Validate and normalize referral request fields.
+ * Validate and normalize referral fields for creation (partial=false) or updates (partial=true).
  * @param {Record<string, unknown>} payload
+ * @param {{ partial?: boolean }} [options]
  * @returns {{ data: Record<string, string>, errors: string[] }}
  */
-function validateReferralFields(payload) {
+function validateReferralFields(payload, { partial = false } = {}) {
   const source = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
   const data = {};
   const errors = [];
 
   for (const field of REFERRAL_FIELDS) {
-    const raw = source[field.key];
-    if (raw === undefined) {
-      errors.push(`${field.key} is required`);
+    const hasField = Object.prototype.hasOwnProperty.call(source, field.key) && source[field.key] !== undefined;
+    if (!hasField) {
+      if (!partial) {
+        errors.push(`${field.key} is required`);
+      }
       continue;
     }
+
+    const raw = source[field.key];
     if (typeof raw !== "string") {
       errors.push(`${field.key} must be a string`);
       continue;
@@ -78,6 +83,10 @@ function validateReferralFields(payload) {
     }
 
     data[field.key] = normalized;
+  }
+
+  if (partial && errors.length === 0 && Object.keys(data).length === 0) {
+    errors.push("At least one updatable field (name, email, refereeName, refereeEmail) is required");
   }
 
   if (data.email && data.refereeEmail && data.email.toLowerCase() === data.refereeEmail.toLowerCase()) {
