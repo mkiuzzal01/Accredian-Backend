@@ -3,6 +3,7 @@ const cors = require("cors");
 const { createReferralRepository } = require("./repositories/referralRepository");
 const { createReferralController } = require("./controllers/referralController");
 const { createReferralRouter } = require("./routes/referralRoutes");
+const { createHealthRouter } = require("./routes/healthRoutes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 /**
@@ -18,6 +19,8 @@ function createApp({ pool }) {
   app.get("/", (req, res) => {
     res.send("Learn and Earn Server is running");
   });
+
+  app.use("/health", createHealthRouter({ pool }));
 
   const referralRepo = createReferralRepository(pool);
   const referralController = createReferralController(referralRepo);
