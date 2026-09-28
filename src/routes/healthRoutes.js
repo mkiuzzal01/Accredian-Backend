@@ -1,4 +1,5 @@
 const express = require("express");
+const asyncHandler = require("../utils/asyncHandler");
 
 /**
  * Build health-check router verifying API uptime and database reachability.
@@ -7,25 +8,28 @@ const express = require("express");
 function createHealthRouter({ pool }) {
   const router = express.Router();
 
-  router.get("/", async (req, res) => {
-    try {
-      await pool.query("SELECT 1 AS ok");
-      return res.json({
-        status: "ok",
-        database: "connected",
-        uptimeSeconds: Math.floor(process.uptime()),
-        timestamp: new Date().toISOString(),
-      });
-    } catch (err) {
-      return res.status(503).json({
-        status: "degraded",
-        database: "disconnected",
-        error: err.message,
-        uptimeSeconds: Math.floor(process.uptime()),
-        timestamp: new Date().toISOString(),
-      });
-    }
-  });
+  router.get(
+    "/",
+    asyncHandler(async (req, res) => {
+      try {
+        await pool.query("SELECT 1 AS ok");
+        return res.json({
+          status: "ok",
+          database: "connected",
+          uptimeSeconds: Math.floor(process.uptime()),
+          timestamp: new Date().toISOString(),
+        });
+      } catch (err) {
+        return res.status(503).json({
+          status: "degraded",
+          database: "disconnected",
+          error: err.message,
+          uptimeSeconds: Math.floor(process.uptime()),
+          timestamp: new Date().toISOString(),
+        });
+      }
+    })
+  );
 
   return router;
 }
