@@ -6,6 +6,7 @@ const { createReferralController } = require("./controllers/referralController")
 const { createReferralRouter } = require("./routes/referralRoutes");
 const { createHealthRouter } = require("./routes/healthRoutes");
 const { createRequestLogger } = require("./middleware/requestLogger");
+const securityHeaders = require("./middleware/securityHeaders");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 /**
@@ -14,8 +15,10 @@ const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
  */
 function createApp({ pool, env = loadEnv(), enableLogging = env.nodeEnv !== "test" }) {
   const app = express();
+  app.disable("x-powered-by");
 
   app.use(cors());
+  app.use(securityHeaders);
   app.use(express.json());
 
   if (enableLogging) {
