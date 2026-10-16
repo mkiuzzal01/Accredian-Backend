@@ -28,6 +28,10 @@ function loadEnv(source = process.env) {
       database: source.DB_NAME || "refer_info_db",
       connectionLimit: parsePositiveInt(source.DB_CONNECTION_LIMIT, 10),
     },
+    rateLimit: {
+      windowMs: parsePositiveInt(source.RATE_LIMIT_WINDOW_MS, 60_000),
+      maxRequests: parsePositiveInt(source.RATE_LIMIT_MAX_REQUESTS, 30),
+    },
   };
 }
 

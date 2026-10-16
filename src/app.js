@@ -5,15 +5,16 @@ const { createReferralRepository } = require("./repositories/referralRepository"
 const { createReferralController } = require("./controllers/referralController");
 const { createReferralRouter } = require("./routes/referralRoutes");
 const { createHealthRouter } = require("./routes/healthRoutes");
+const { createRateLimiter } = require("./middleware/rateLimiter");
 const { createRequestLogger } = require("./middleware/requestLogger");
 const securityHeaders = require("./middleware/securityHeaders");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 /**
  * Create a configured Express application without binding a network port.
- * @param {{ pool: import("mysql2/promise").Pool, env?: ReturnType<typeof loadEnv>, enableLogging?: boolean }} deps
+ * @param {{ pool: import("mysql2/promise").Pool, env?: ReturnType<typeof loadEnv>, enableLogging?: boolean, rateLimit?: { windowMs?: number, maxRequests?: number } }} deps
  */
-function createApp({ pool, env = loadEnv(), enableLogging = env.nodeEnv !== "test" }) {
+function createApp({ pool, env = loadEnv(), enableLogging = env.nodeEnv !== "test", rateLimit = env.rateLimit }) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -33,7 +34,11 @@ function createApp({ pool, env = loadEnv(), enableLogging = env.nodeEnv !== "tes
 
   const referralRepo = createReferralRepository(pool);
   const referralController = createReferralController(referralRepo);
-  const referralRouter = createReferralRouter({ controller: referralController });
+  const writeRateLimiter = createRateLimiter(rateLimit);
+  const referralRouter = createReferralRouter({
+    controller: referralController,
+    writeRateLimiter,
+  });
 
   app.use(["/refer_info", "/refer-info"], referralRouter);
 
