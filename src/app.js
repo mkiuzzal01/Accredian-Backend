@@ -18,9 +18,10 @@ function createApp({ pool, env = loadEnv(), enableLogging = env.nodeEnv !== "tes
   const app = express();
   app.disable("x-powered-by");
 
-  app.use(cors());
+  const corsOptions = env.corsOrigins === "*" ? undefined : { origin: env.corsOrigins };
+  app.use(cors(corsOptions));
   app.use(securityHeaders);
-  app.use(express.json());
+  app.use(express.json({ limit: "100kb" }));
 
   if (enableLogging) {
     app.use(createRequestLogger());

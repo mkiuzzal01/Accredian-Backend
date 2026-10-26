@@ -13,6 +13,22 @@ function parsePositiveInt(raw, fallback) {
 }
 
 /**
+ * Parse comma-separated CORS origins into either "*" or a trimmed allowlist.
+ * @param {string | undefined} raw
+ * @returns {string | string[]}
+ */
+function parseCorsOrigins(raw) {
+  if (!raw || raw.trim() === "*") {
+    return "*";
+  }
+  const origins = raw
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  return origins.length > 0 ? origins : "*";
+}
+
+/**
  * Load normalized runtime configuration from environment variables.
  * @param {NodeJS.ProcessEnv} [source]
  */
@@ -20,6 +36,7 @@ function loadEnv(source = process.env) {
   return {
     nodeEnv: source.NODE_ENV || "development",
     port: parsePositiveInt(source.PORT, 5000),
+    corsOrigins: parseCorsOrigins(source.CORS_ORIGINS),
     db: {
       host: source.DB_HOST || "localhost",
       port: parsePositiveInt(source.DB_PORT, 3306),
@@ -38,4 +55,5 @@ function loadEnv(source = process.env) {
 module.exports = {
   loadEnv,
   parsePositiveInt,
+  parseCorsOrigins,
 };
