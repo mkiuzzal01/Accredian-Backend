@@ -34,10 +34,21 @@ async function testDatabaseConnection(pool) {
   }
 }
 
+/**
+ * Gracefully close all pooled MySQL connections.
+ * @param {import("mysql2/promise").Pool} pool
+ */
+async function closeDbPool(pool) {
+  if (pool && typeof pool.end === "function") {
+    await pool.end();
+  }
+}
+
 const pool = createDbPool();
 
 module.exports = {
   pool,
   createDbPool,
   testDatabaseConnection,
+  closeDbPool,
 };
