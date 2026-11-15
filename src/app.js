@@ -41,7 +41,7 @@ function createApp({ pool, env = loadEnv(), enableLogging = env.nodeEnv !== "tes
     writeRateLimiter,
   });
 
-  app.use(["/refer_info", "/refer-info"], referralRouter);
+  app.use(["/refer_info", "/refer-info", "/api/referrals"], referralRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
