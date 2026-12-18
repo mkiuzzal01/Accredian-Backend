@@ -124,7 +124,7 @@ async function withServer(app, fn) {
   }
 }
 
-test("referral lifecycle, stats, search pagination, and legacy endpoints", async () => {
+test("referral lifecycle, stats, search pagination, and edge-case guards", async () => {
   const pool = createMockPool();
   const app = createApp({ pool, enableLogging: false, rateLimit: { windowMs: 60_000, maxRequests: 20 } });
 
@@ -145,14 +145,15 @@ test("referral lifecycle, stats, search pagination, and legacy endpoints", async
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: "Alice",
-        email: "alice@example.com",
+        email: "Alice@Example.com",
         refereeName: "Bob",
-        refereeEmail: "bob@example.com",
+        refereeEmail: "Bob@Example.com",
       }),
     });
     assert.equal(createRes.status, 201);
     assert.deepEqual(await createRes.json(), { message: "Data inserted successfully", id: 1 });
 
+    // Mixed-case duplicate returns 409
     const dupRes = await fetch(`${baseUrl}/refer_info`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -160,7 +161,7 @@ test("referral lifecycle, stats, search pagination, and legacy endpoints", async
         name: "Alice",
         email: "alice@example.com",
         refereeName: "Bob",
-        refereeEmail: "bob@example.com",
+        refereeEmail: "BOB@example.com",
       }),
     });
     assert.equal(dupRes.status, 409);
@@ -182,6 +183,7 @@ test("referral lifecycle, stats, search pagination, and legacy endpoints", async
     const listBody = await listRes.json();
     assert.equal(Array.isArray(listBody), true);
     assert.equal(listBody.length, 2);
+    assert.equal(listBody[0].Email, "alice@example.com");
 
     const pagedRes = await fetch(`${baseUrl}/refer-info?page=1&limit=1&search=dana`);
     assert.equal(pagedRes.status, 200);
@@ -198,9 +200,28 @@ test("referral lifecycle, stats, search pagination, and legacy endpoints", async
       uniqueReferees: 2,
     });
 
+    const invalidIdRes = await fetch(`${baseUrl}/refer-info/not-a-number`);
+    assert.equal(invalidIdRes.status, 400);
+
     const getRes = await fetch(`${baseUrl}/refer-info/1`);
     assert.equal(getRes.status, 200);
     assert.equal((await getRes.json()).Name, "Alice");
+
+    // Partial update cannot introduce self-referral
+    const selfPatchRes = await fetch(`${baseUrl}/refer-info/1`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refereeEmail: "alice@example.com" }),
+    });
+    assert.equal(selfPatchRes.status, 400);
+
+    // Partial update cannot collide with another existing referral
+    const dupPatchRes = await fetch(`${baseUrl}/refer-info/1`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "charlie@example.com", refereeEmail: "dana@example.com" }),
+    });
+    assert.equal(dupPatchRes.status, 409);
 
     const patchRes = await fetch(`${baseUrl}/refer-info/1`, {
       method: "PATCH",

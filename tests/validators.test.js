@@ -2,18 +2,19 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadEnv, parsePositiveInt, parseCorsOrigins } = require("../src/config/env");
 const {
+  normalizeEmail,
   isValidEmail,
   parsePositiveId,
   validateReferralFields,
   parseListQuery,
 } = require("../src/utils/validators");
 
-test("validateReferralFields accepts valid payload and trims outer whitespace", () => {
+test("validateReferralFields normalizes emails to lowercase and trims outer whitespace", () => {
   const result = validateReferralFields({
     name: "  Alice Doe  ",
-    email: "  alice@example.com ",
+    email: "  Alice@Example.com ",
     refereeName: " Bob Smith ",
-    refereeEmail: "bob@example.com",
+    refereeEmail: "BOB@Example.COM",
   });
 
   assert.equal(result.errors.length, 0);
@@ -23,6 +24,7 @@ test("validateReferralFields accepts valid payload and trims outer whitespace", 
     refereeName: "Bob Smith",
     refereeEmail: "bob@example.com",
   });
+  assert.equal(normalizeEmail("  Test@Mail.COM "), "test@mail.com");
 });
 
 test("validateReferralFields rejects missing, invalid email, and self-referral payloads", () => {

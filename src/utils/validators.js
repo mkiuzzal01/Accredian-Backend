@@ -8,12 +8,21 @@ const REFERRAL_FIELDS = [
 ];
 
 /**
- * Trim whitespace from string inputs.
+ * Trim outer whitespace from string inputs.
  * @param {unknown} value
  * @returns {string}
  */
 function normalizeText(value) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * Normalize an email address by trimming whitespace and lowercasing.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function normalizeEmail(value) {
+  return normalizeText(value).toLowerCase();
 }
 
 /**
@@ -68,7 +77,7 @@ function validateReferralFields(payload, { partial = false } = {}) {
       continue;
     }
 
-    const normalized = normalizeText(raw);
+    const normalized = field.type === "email" ? normalizeEmail(raw) : normalizeText(raw);
     if (!normalized) {
       errors.push(`${field.key} cannot be empty`);
       continue;
@@ -89,7 +98,7 @@ function validateReferralFields(payload, { partial = false } = {}) {
     errors.push("At least one updatable field (name, email, refereeName, refereeEmail) is required");
   }
 
-  if (data.email && data.refereeEmail && data.email.toLowerCase() === data.refereeEmail.toLowerCase()) {
+  if (data.email && data.refereeEmail && data.email === data.refereeEmail) {
     errors.push("Referrer email and referee email cannot be the same");
   }
 
@@ -138,6 +147,7 @@ function parseListQuery(query = {}) {
 
 module.exports = {
   normalizeText,
+  normalizeEmail,
   isValidEmail,
   parsePositiveId,
   validateReferralFields,
